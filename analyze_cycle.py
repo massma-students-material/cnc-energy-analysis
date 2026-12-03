@@ -2,8 +2,8 @@
 
 Run with `python analyze_cycle.py` from data_analysis. Phase times in
 cycle_phases.csv are seconds from the first reading in the original current PNG.
-Internal boundaries are digitized from the red lines in the annotated
-spindle PNG. The original cycle start and end bound the integration.
+The operation order comes from Mac_T.MPF. Internal boundaries are estimates
+from the spindle trace. The first and last boundaries bound the integration.
 """
 
 import argparse
@@ -125,6 +125,63 @@ def write_summary(path, phases, edges, energy, valid):
         writer.writerows(rows)
 
 
+def write_phase_chart(summary_path, destination):
+    with summary_path.open(newline="", encoding="utf-8") as file:
+        *phases, total = csv.DictReader(file)
+
+    energies = [float(phase["apparent_energy_kvah"] or 0) for phase in phases]
+    largest = max(energies)
+    figure = Figure(figsize=(11.5, max(5.2, 2.3 + 0.41 * len(phases))), dpi=170)
+    axis = figure.add_axes((0.215, 0.16, 0.575, 0.62))
+    details = figure.add_axes((0.80, 0.16, 0.175, 0.62), sharey=axis)
+    ink, muted = "#17344a", "#465b67"
+    figure.text(0.055, 0.925, "Apparent energy by machining phase",
+                size=22, weight="bold", color=ink)
+    total_energy = total["apparent_energy_kvah"]
+    total_label = f"{float(total_energy):.3f} kVAh" if total_energy else "No valid readings"
+    figure.text(
+        0.055, 0.862,
+        f"Whole machine  ·  {total_label} over {float(total['duration_s']):g} s"
+        f"  ·  {LINE_VOLTAGE_V} V phase-to-phase",
+        size=11, color=muted,
+    )
+    positions = range(len(phases))
+    axis.barh(
+        positions, energies, height=0.56,
+        color=["#176979" if amount == largest else "#89acbd" for amount in energies],
+    )
+    axis.set_yticks(list(positions), [phase["phase"] for phase in phases])
+    axis.invert_yaxis()
+    axis.set_xlim(0, largest * 1.37 if largest else 1)
+    axis.set_xlabel("Apparent energy (kVAh)", color=ink, labelpad=9)
+    axis.set_axisbelow(True)
+    axis.grid(axis="x", color="#e2e8eb", linewidth=0.8)
+    axis.tick_params(axis="both", length=0, labelcolor=ink, labelsize=10, pad=8)
+    for spine in axis.spines.values():
+        spine.set_visible(False)
+
+    details.set_axis_off()
+    for x, label in ((0.26, "Duration"), (0.98, "Mean power")):
+        details.text(x, 1.04, label, color=muted, size=10, ha="right",
+                     transform=details.transAxes)
+    for position, (phase, amount) in enumerate(zip(phases, energies)):
+        energy_label = f"{amount:.3f}" if phase["apparent_energy_kvah"] else "—"
+        if phase["share_of_cycle_pct"]:
+            energy_label += f"  ({float(phase['share_of_cycle_pct']):.1f}%)"
+        axis.annotate(energy_label, (amount, position), xytext=(7, 0),
+                      textcoords="offset points", va="center", size=10, color=ink)
+        mean = phase["mean_apparent_power_kva"]
+        details.text(0.26, position, f"{float(phase['duration_s']):.1f} s",
+                     ha="right", va="center", transform=details.get_yaxis_transform(),
+                     size=10, color=ink)
+        details.text(0.98, position, f"{float(mean):.2f} kVA" if mean else "—",
+                     ha="right", va="center", transform=details.get_yaxis_transform(),
+                     size=10, color=ink)
+    figure.text(0.055, 0.048, "Percentages are shares of the whole-machine cycle total.",
+                size=9, color=muted)
+    FigureCanvasAgg(figure).print_png(destination)
+
+
 def plot_segments(axis, edges, values, valid, color):
     # A NaN separator breaks the line at each unobserved time interval.
     x = np.where(valid, edges[:-1], np.nan)
@@ -170,6 +227,11 @@ def draw_phases(axis, phases, label_phases=True):
     axis.grid(axis="y", alpha=0.24)
     axis.spines[["right", "top"]].set_visible(False)
     tool_events = {"Tool engagement", "Tool disengagement", "Tool change"}
+    short_labels = {
+        "Hole 1 milling (D12)": "Hole 1 (D12)",
+        "Contour finishing (D12)": "Finish (D12)",
+        "Hole 2 milling (D12)": "Hole 2 (D12)",
+    }
     for phase in phases:
         is_tool_event = phase.name in tool_events
         color = "#c89137" if is_tool_event else "#5497a4"
@@ -177,7 +239,8 @@ def draw_phases(axis, phases, label_phases=True):
         axis.axvline(phase.start, color="#b53128", alpha=0.65, linewidth=0.8)
         if label_phases:
             axis.text(
-                (phase.start + phase.end) / 2, 1.07 if is_tool_event else 1.02, phase.name,
+                (phase.start + phase.end) / 2, 1.07 if is_tool_event else 1.02,
+                short_labels.get(phase.name, phase.name),
                 transform=axis.get_xaxis_transform(),
                 ha="center", va="bottom", fontsize=9, color="#18364b",
             )
@@ -285,6 +348,9 @@ def main():
             directory = Path(temporary)
             write_current_plot(directory, phases, seconds, currents)
             totals, duration = write_energy_plots(directory, phases, seconds, currents)
+            write_phase_chart(
+                directory / "cycle_energy_summary.csv", directory / "cycle_energy_by_phase.png"
+            )
             for output in directory.iterdir():
                 output.replace(args.output_dir / output.name)
     except (OSError, ValueError) as error:
