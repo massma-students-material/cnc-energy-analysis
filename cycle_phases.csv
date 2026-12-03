@@ -1,0 +1,9 @@
+phase,start_s,end_s
+Tool engagement,55,71.3
+Round edges,71.3,298.5
+Contour,298.5,707.2
+Tool change,707.2,736.8
+First hole,736.8,829.3
+Finishing,829.3,957.2
+Second hole,957.2,1029.5
+Tool disengagement,1029.5,1038

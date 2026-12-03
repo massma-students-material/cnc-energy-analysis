@@ -1,0 +1,5 @@
+run_id,machine,source_type,source,nc_program,date,part,material,clamp_location,start_utc,end_utc,phases,v_line_line,cos_phi,idle_below_W,raw_fault_below,blank_mass_before_g,blank_mass_after_g,notes
+CNC-2026-01-REF,Huron VX 8,cnc_trace,../../CSV/CSV/GR1CHALLMACHIN.csv,../../CSV/CSV/Mac_T.MPF,2026-01-21,Challenge part,,none (servo trace of drive 4),,,,,,,,,,Last year's reference trace: one drive not the whole machine
+WJ-2026-01-G3,MECAJET V2,mads,power_g3,,2026-01-21,,,unknown,,,,,,50,60,,,Last year's waterjet run: power as reported by firmware; signal lost in the last 12 min
+TEST-2026-12-01,bench,mads,arduino_sensor,,2026-12-01,,,bench test with no load,,,3,400,0.85,50,,,,First end-to-end test of this year Arduino
+TEST-2026-12-02,bench,mads,arduino_sensor,,2026-12-02,,,one conductor of a lamp,,,1,230,1.0,5,,,,Bench test proving the chain

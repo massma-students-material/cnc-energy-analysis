@@ -1,0 +1,7 @@
+operation,operation_label,operation_sort
+EBAUCHE_3D,Roughing (D20),1
+FINITION_CONTOURNAGE_EXT,Finishing (D12),2
+after end,After end,6
+before start,Before start,4
+tool change,Tool change,5
+whole run,Cutting run,3

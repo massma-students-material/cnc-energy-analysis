@@ -1,0 +1,8 @@
+state,state_label,category,state_sort
+"approach, ramp or retract",Positioning,Non-productive,3
+at full depth,Cutting,Productive,1
+drive off,Off,Non-productive,6
+idle,Idle,Non-productive,5
+running,Cutting,Productive,2
+signal lost,Signal lost,Not measured,7
+spindle transition,Spindle start/stop,Non-productive,4
