@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+.hidden/
+/data/groupb_2026.arduino_sensor.json
+/output/
+/cycle_phases.csv
